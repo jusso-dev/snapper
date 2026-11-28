@@ -81,6 +81,12 @@ mod portal {
         rt: tokio::runtime::Runtime,
     }
 
+    impl Default for WaylandPortalCapturer {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
     impl WaylandPortalCapturer {
         pub fn new() -> Self {
             let rt = tokio::runtime::Builder::new_current_thread()
