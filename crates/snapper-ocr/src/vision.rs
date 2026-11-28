@@ -22,27 +22,21 @@ impl OcrEngine for VisionEngine {
     fn recognise(&self, img: &snapper_core::Image, lang: &str) -> Result<Vec<OcrWord>, OcrError> {
         let png = encode_png(img)?;
         let path = write_temp_png(&png)?;
-        let words = recognise_file(&path, img.width, img.height, lang);
-        let _ = std::fs::remove_file(&path);
-        words
+        // The temp file is removed when `path` drops.
+        recognise_file(&path, img.width, img.height, lang)
     }
 }
 
-fn write_temp_png(bytes: &[u8]) -> Result<std::path::PathBuf, OcrError> {
-    let dir = std::env::temp_dir();
-    let path = dir.join(format!(
-        "snapper-ocr-{}-{}.png",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|duration| duration.as_nanos())
-            .unwrap_or(0)
-    ));
-    let mut file =
-        std::fs::File::create(&path).map_err(|err| OcrError::Backend(err.to_string()))?;
+fn write_temp_png(bytes: &[u8]) -> Result<tempfile::TempPath, OcrError> {
+    // Exclusive create with 0600: no predictable name in the shared temp dir.
+    let mut file = tempfile::Builder::new()
+        .prefix("snapper-ocr-")
+        .suffix(".png")
+        .tempfile()
+        .map_err(|err| OcrError::Backend(err.to_string()))?;
     file.write_all(bytes)
         .map_err(|err| OcrError::Backend(err.to_string()))?;
-    Ok(path)
+    Ok(file.into_temp_path())
 }
 
 fn recognise_file(

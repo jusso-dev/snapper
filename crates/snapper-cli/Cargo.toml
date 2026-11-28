@@ -4,6 +4,8 @@ description = "Command line interface for Snapper"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
 
 [dependencies]
 snapper-core = { path = "../snapper-core" }

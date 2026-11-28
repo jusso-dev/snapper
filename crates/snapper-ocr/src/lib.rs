@@ -82,6 +82,7 @@ pub fn default_engine() -> Result<Box<dyn OcrEngine>, OcrError> {
     }
 }
 
+#[cfg_attr(all(target_os = "linux", not(feature = "tesseract")), allow(dead_code))]
 pub(crate) fn image_ok(image: &Image) -> Result<(), OcrError> {
     let expected = (image.width as usize)
         .saturating_mul(image.height as usize)
@@ -93,6 +94,7 @@ pub(crate) fn image_ok(image: &Image) -> Result<(), OcrError> {
     }
 }
 
+#[cfg_attr(all(target_os = "linux", not(feature = "tesseract")), allow(dead_code))]
 pub(crate) fn encode_png(image: &Image) -> Result<Vec<u8>, OcrError> {
     image_ok(image)?;
     let mut bytes = Vec::new();
@@ -137,7 +139,10 @@ mod tests {
         if cfg!(feature = "tesseract") {
             return;
         }
-        let err = default_engine().expect_err("tesseract feature is off");
+        let err = match default_engine() {
+            Ok(_) => panic!("tesseract feature is off"),
+            Err(err) => err,
+        };
         let message = err.to_string();
         assert!(message.contains("tesseract-ocr"), "{message}");
     }

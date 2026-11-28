@@ -68,6 +68,17 @@ impl UploadTarget for ExternalTarget {
 
 /// A unique, owner-only temp file named after `name`.
 fn write_temp(name: &str, bytes: &[u8]) -> Result<tempfile::TempPath, UploadError> {
+    write_temp_in(&std::env::temp_dir(), name, bytes, 6)
+}
+
+/// Exclusive-create (`O_EXCL`, 0600) a temp file in `dir`. `rand` is the
+/// number of random name bytes; tests pass 0 to pin the candidate path.
+fn write_temp_in(
+    dir: &Path,
+    name: &str,
+    bytes: &[u8],
+    rand: usize,
+) -> Result<tempfile::TempPath, UploadError> {
     let safe = name
         .chars()
         .map(|ch| {
@@ -81,7 +92,8 @@ fn write_temp(name: &str, bytes: &[u8]) -> Result<tempfile::TempPath, UploadErro
     let mut file = tempfile::Builder::new()
         .prefix("snapper-upload-")
         .suffix(&format!("-{safe}"))
-        .tempfile()
+        .rand_bytes(rand)
+        .tempfile_in(dir)
         .map_err(|err| UploadError::Config(err.to_string()))?;
     file.write_all(bytes)
         .map_err(|err| UploadError::Config(err.to_string()))?;
@@ -284,7 +296,14 @@ pub fn describe(path: &Path) -> Result<serde_json::Value, UploadError> {
 mod tests {
     use super::*;
 
+    /// Build the echo plugin once per test process. Rebuilding it from each
+    /// test lets one build replace the binary while another test runs it.
     fn plugin_binary() -> PathBuf {
+        static BIN: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        BIN.get_or_init(build_plugin_binary).clone()
+    }
+
+    fn build_plugin_binary() -> PathBuf {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let status = Command::new(cargo)
@@ -302,6 +321,44 @@ mod tests {
         }
         assert!(path.exists(), "missing {}", path.display());
         path
+    }
+
+    #[test]
+    fn write_temp_creates_an_owner_only_unique_file() {
+        let first = write_temp("shot.png", b"png").expect("first");
+        let second = write_temp("shot.png", b"png").expect("second");
+        assert_ne!(&*first, &*second, "temp paths must be unique");
+        assert_eq!(std::fs::read(&*first).expect("read"), b"png");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&*first)
+                .expect("meta")
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o777, 0o600, "temp file must be owner-only");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_temp_does_not_follow_a_pre_existing_symlink() {
+        // With no random bytes the candidate path is fixed, so the symlink
+        // sits exactly where the file would be created. Exclusive create must
+        // refuse it rather than write through to the victim.
+        let dir = tempfile::tempdir().expect("temp");
+        let victim = dir.path().join("victim.txt");
+        std::fs::write(&victim, b"secret").expect("victim");
+        let link = dir.path().join("snapper-upload--planted.png");
+        std::os::unix::fs::symlink(&victim, &link).expect("symlink");
+        let err = write_temp_in(dir.path(), "planted.png", b"png", 0)
+            .expect_err("a planted symlink must not be followed");
+        assert!(matches!(err, UploadError::Config(_)), "{err}");
+        assert_eq!(std::fs::read(&victim).expect("victim"), b"secret");
+        assert!(std::fs::symlink_metadata(&link)
+            .expect("link")
+            .file_type()
+            .is_symlink());
     }
 
     #[test]

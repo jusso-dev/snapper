@@ -208,7 +208,12 @@ fn band_sad(
 
 fn row_sad(left: &[u8], right: &[u8]) -> u64 {
     let mut sad = 0u64;
-    for (pixel_l, pixel_r) in left.chunks_exact(4).zip(right.chunks_exact(4)) {
+    for (pixel_l, pixel_r) in left
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(right.as_chunks::<4>().0.iter())
+    {
         let left = luma(pixel_l[0], pixel_l[1], pixel_l[2]);
         let right = luma(pixel_r[0], pixel_r[1], pixel_r[2]);
         sad += u64::from(left.abs_diff(right));

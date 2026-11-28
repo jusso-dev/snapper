@@ -1,0 +1,8 @@
+[advisories]
+# quick-xml 0.30.0 (RUSTSEC-2026-0194, RUSTSEC-2026-0195) only reaches the
+# tree through eframe 0.29 -> accesskit_unix -> atspi-common 0.6 ->
+# zbus-lockstep -> zbus_xml. atspi-common uses zbus-lockstep solely in its own
+# `#[cfg(test)]` code, so Snapper never parses XML with it at runtime. The S3
+# path no longer uses quick-xml (rusty-s3 0.10). Removing it needs an eframe
+# major upgrade, which issue #49 keeps out of scope. Revisit with that upgrade.
+ignore = ["RUSTSEC-2026-0194", "RUSTSEC-2026-0195"]

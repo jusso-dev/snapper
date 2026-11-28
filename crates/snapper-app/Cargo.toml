@@ -4,6 +4,8 @@ description = "Snapper desktop tray app and editor"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
 
 [dependencies]
 snapper-core = { path = "../snapper-core" }
@@ -38,6 +40,7 @@ toml = "0.8"
 minisign = "0.7"
 wiremock = "0.6"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+tempfile = "3"
 
 [build-dependencies]
 embed-resource = "2.5"

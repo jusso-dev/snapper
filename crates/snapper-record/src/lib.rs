@@ -450,7 +450,9 @@ impl gifski::progress::ProgressReporter for KeepGoing {
 
 fn rgba_pixels(bytes: &[u8]) -> Vec<rgb::RGBA8> {
     bytes
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|pixel| rgb::RGBA8 {
             r: pixel[0],
             g: pixel[1],
