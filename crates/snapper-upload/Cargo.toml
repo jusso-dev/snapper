@@ -4,12 +4,14 @@ description = "Upload targets for Snapper"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
 
 [dependencies]
 snapper-core = { path = "../snapper-core" }
 async-trait = "0.1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "multipart", "json"] }
-rusty-s3 = "0.5"
+rusty-s3 = "0.10"
 keyring = "3"
 tokio = { version = "1", features = ["rt", "time", "macros"] }
 thiserror = "1"

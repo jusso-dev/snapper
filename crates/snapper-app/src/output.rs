@@ -492,7 +492,7 @@ fn jpeg_quality(value: u8) -> u8 {
 
 fn rgba_to_rgb(rgba: &[u8]) -> Vec<u8> {
     let mut rgb = Vec::with_capacity(rgba.len() / 4 * 3);
-    for pixel in rgba.chunks_exact(4) {
+    for pixel in rgba.as_chunks::<4>().0 {
         rgb.extend_from_slice(&pixel[..3]);
     }
     rgb
@@ -669,12 +669,8 @@ mod tests {
         }
     }
 
-    fn scratch(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("snapper-output-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("scratch");
-        dir
+    fn scratch() -> tempfile::TempDir {
+        tempfile::tempdir().expect("scratch")
     }
 
     #[test]
@@ -703,10 +699,10 @@ mod tests {
 
     #[test]
     fn save_uses_the_template_and_does_not_overwrite() {
-        let dir = scratch("save");
+        let dir = scratch();
         let image = pixel();
         let ctx = fixed_ctx(&image);
-        let mut prefs = settings(dir.clone(), ImageFormat::Png, false);
+        let mut prefs = settings(dir.path().to_path_buf(), ImageFormat::Png, false);
         prefs.output.filename_template = "Shot_{width}x{height}".to_owned();
         let effects = Record::new();
         let first = run_steps(
@@ -738,16 +734,15 @@ mod tests {
         );
         assert!(!*effects.copied.lock().expect("copied"));
         assert_eq!(effects.notes.lock().expect("notes").len(), 2);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn jpeg_and_webp_files_keep_the_image_size() {
-        let dir = scratch("formats");
+        let dir = scratch();
         let image = pixel();
         let ctx = fixed_ctx(&image);
         for format in [ImageFormat::Jpeg, ImageFormat::Webp] {
-            let prefs = settings(dir.clone(), format, false);
+            let prefs = settings(dir.path().to_path_buf(), format, false);
             let path = save_image(&image, &ctx, &prefs.output).expect("encode");
             let loaded = image::open(&path).expect("reload");
             assert_eq!((loaded.width(), loaded.height()), (2, 1));
@@ -755,13 +750,12 @@ mod tests {
                 assert_eq!(loaded.to_rgba8().into_raw(), image.rgba);
             }
         }
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn a_failing_save_still_copies() {
-        let dir = scratch("fail");
-        let blocker = dir.join("not-a-directory");
+        let dir = scratch();
+        let blocker = dir.path().join("not-a-directory");
         std::fs::write(&blocker, b"file").expect("blocker");
         let image = pixel();
         let ctx = fixed_ctx(&image);
@@ -779,15 +773,14 @@ mod tests {
         assert!(*effects.copied.lock().expect("copied"));
         assert!(!effects.errors.lock().expect("errors").is_empty());
         assert!(effects.notes.lock().expect("notes").is_empty());
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn an_upload_failure_still_notifies() {
-        let dir = scratch("upload");
+        let dir = scratch();
         let image = pixel();
         let ctx = fixed_ctx(&image);
-        let prefs = settings(dir.clone(), ImageFormat::Png, false);
+        let prefs = settings(dir.path().to_path_buf(), ImageFormat::Png, false);
         let steps = OutputPipeline::from_settings(&prefs.output, Some("s3".to_owned()))
             .steps()
             .to_vec();
@@ -798,7 +791,6 @@ mod tests {
         let errors = effects.errors.lock().expect("errors");
         assert!(errors.iter().any(|err| err.contains("s3")));
         assert_eq!(effects.notes.lock().expect("notes").len(), 1);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     struct FailingRedact(Record);
@@ -834,10 +826,10 @@ mod tests {
 
     #[test]
     fn a_failed_redaction_saves_but_does_not_copy_or_upload() {
-        let dir = scratch("redact");
+        let dir = scratch();
         let image = pixel();
         let ctx = fixed_ctx(&image);
-        let mut prefs = settings(dir.clone(), ImageFormat::Png, true);
+        let mut prefs = settings(dir.path().to_path_buf(), ImageFormat::Png, true);
         prefs.output.auto_redact = true;
         let steps = OutputPipeline::from_settings(&prefs.output, Some("s3".to_owned()))
             .steps()
@@ -849,7 +841,6 @@ mod tests {
         assert!(!*effects.0.copied.lock().expect("copied"));
         let errors = effects.0.errors.lock().expect("errors");
         assert!(errors.iter().any(|err| err.contains("redaction failed")));
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

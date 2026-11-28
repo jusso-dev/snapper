@@ -137,7 +137,10 @@ mod tests {
         if cfg!(feature = "tesseract") {
             return;
         }
-        let err = default_engine().expect_err("tesseract feature is off");
+        let err = match default_engine() {
+            Ok(_) => panic!("tesseract feature is off"),
+            Err(err) => err,
+        };
         let message = err.to_string();
         assert!(message.contains("tesseract-ocr"), "{message}");
     }

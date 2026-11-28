@@ -1,2 +1,2 @@
 # Matches workspace.package.rust-version, so clippy does not suggest newer APIs.
-msrv = "1.81"
+msrv = "1.89"

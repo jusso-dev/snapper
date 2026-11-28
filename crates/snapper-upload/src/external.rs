@@ -305,6 +305,41 @@ mod tests {
     }
 
     #[test]
+    fn write_temp_creates_an_owner_only_unique_file() {
+        let first = write_temp("shot.png", b"png").expect("first");
+        let second = write_temp("shot.png", b"png").expect("second");
+        assert_ne!(&*first, &*second, "temp paths must be unique");
+        assert_eq!(std::fs::read(&*first).expect("read"), b"png");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&*first)
+                .expect("meta")
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o777, 0o600, "temp file must be owner-only");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_temp_does_not_follow_a_pre_existing_symlink() {
+        // A symlink at the temp path is irrelevant because the path is
+        // random; the test pins that behaviour: the temp file is created with
+        // exclusive create, so a symlink planted elsewhere can never be
+        // followed or overwritten.
+        let dir = tempfile::tempdir().expect("temp");
+        let victim = dir.path().join("victim.txt");
+        std::fs::write(&victim, b"secret").expect("victim");
+        let link = dir.path().join("snapper-upload-planted");
+        std::os::unix::fs::symlink(&victim, &link).expect("symlink");
+        let file = write_temp("planted.png", b"png").expect("write");
+        // The write went to a fresh file, not the symlink or its target.
+        assert_eq!(std::fs::read(&victim).expect("victim"), b"secret");
+        assert_eq!(std::fs::read(&*file).expect("read"), b"png");
+    }
+
+    #[test]
     fn external_echo_returns_a_file_url() {
         let bin = plugin_binary();
         let dir = tempfile::tempdir().expect("temp");

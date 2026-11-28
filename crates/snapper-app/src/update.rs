@@ -163,6 +163,16 @@ mod tests {
     }
 
     #[test]
+    fn a_validly_signed_but_older_manifest_is_not_announced() {
+        let manifest =
+            r#"{"version":"0.0.0","notes":"old release","url":"https://example.com/snapper"}"#;
+        let (public, signature) = sign(manifest);
+        let release = verify_and_parse(manifest, &signature, &public).expect("verify");
+        assert_eq!(release.version, "0.0.0");
+        assert!(!is_newer(&release.version, snapper_core::version()));
+    }
+
+    #[test]
     fn fetch_reads_the_manifest_and_signature_from_a_fake_server() {
         // `fetch` uses a blocking client. Dropping that client inside the
         // server's runtime is not allowed, so the request runs on its own thread.
