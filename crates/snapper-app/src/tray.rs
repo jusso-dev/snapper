@@ -101,8 +101,7 @@ pub fn build(settings: &snapper_core::Settings) -> Result<TrayIcon, String> {
     TrayIconBuilder::new()
         .with_menu(Box::new(menu))
         .with_tooltip("Snapper")
-        .with_icon(icon)
-        .with_icon_as_template(true)
+        .with_icon_templated(icon)
         .build()
         .map_err(|err| err.to_string())
 }
