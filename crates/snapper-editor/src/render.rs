@@ -524,8 +524,8 @@ fn draw_text(
     let mut buffer = Buffer::new(fonts, metrics);
     let weight = if bold { Weight::BOLD } else { Weight::NORMAL };
     let attrs = Attrs::new().family(Family::Name("Inter")).weight(weight);
-    buffer.set_size(fonts, Some(4096.0), Some(size * 4.0));
-    buffer.set_text(fonts, text, attrs, Shaping::Basic);
+    buffer.set_size(Some(4096.0), Some(size * 4.0));
+    buffer.set_text(text, &attrs, Shaping::Basic, None);
     buffer.shape_until_scroll(fonts, true);
 
     let Some((line_w, line_top, line_height)) = first_line_metrics(&buffer) else {
