@@ -98,13 +98,14 @@ pub fn build(settings: &snapper_core::Settings) -> Result<TrayIcon, String> {
         menu.append(&item).map_err(|err| err.to_string())?;
     }
     let icon = Icon::from_rgba(icon_rgba(), 32, 32).map_err(|err| err.to_string())?;
-    TrayIconBuilder::new()
+    let builder = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip("Snapper")
-        .with_icon(icon)
-        .with_icon_as_template(true)
-        .build()
-        .map_err(|err| err.to_string())
+        .with_tooltip("Snapper");
+    #[cfg(target_os = "macos")]
+    let builder = builder.with_icon_templated(icon);
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.with_icon(icon);
+    builder.build().map_err(|err| err.to_string())
 }
 
 pub fn poll_menu() -> Option<Action> {

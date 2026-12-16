@@ -101,7 +101,7 @@ pub fn format(hotkey: &HotKey) -> String {
     if hotkey.mods.contains(Modifiers::SHIFT) {
         parts.push("Shift");
     }
-    if hotkey.mods.contains(Modifiers::SUPER) {
+    if hotkey.mods.contains(Modifiers::META) {
         parts.push("Super");
     }
     parts.push(format_code(hotkey.key));
@@ -313,7 +313,7 @@ fn modifier(token: &str) -> Option<Modifiers> {
         "ctrl" | "control" => Modifiers::CONTROL,
         "alt" | "option" => Modifiers::ALT,
         "shift" => Modifiers::SHIFT,
-        "super" | "meta" | "win" | "windows" | "cmd" | "command" => Modifiers::SUPER,
+        "super" | "meta" | "win" | "windows" | "cmd" | "command" => Modifiers::META,
         _ => return None,
     })
 }
@@ -479,14 +479,10 @@ mod tests {
             Some(Modifiers::CONTROL | Modifiers::SHIFT),
             Code::PrintScreen,
         );
-        assert_chord(
-            "printscreen+meta",
-            Some(Modifiers::SUPER),
-            Code::PrintScreen,
-        );
+        assert_chord("printscreen+meta", Some(Modifiers::META), Code::PrintScreen);
         assert_chord(
             " cmd + option + KeyP ",
-            Some(Modifiers::SUPER | Modifiers::ALT),
+            Some(Modifiers::META | Modifiers::ALT),
             Code::KeyP,
         );
         assert_chord(
