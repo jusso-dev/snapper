@@ -5863,7 +5863,7 @@ dependencies = [
  "snapper-record",
  "snapper-upload",
  "tempfile",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "tokio",
  "toml 0.8.2",
  "tracing",
@@ -5878,7 +5878,7 @@ dependencies = [
  "ashpd",
  "image 0.25.10",
  "snapper-core",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "tokio",
  "xcap",
 ]
@@ -5910,7 +5910,7 @@ dependencies = [
  "rand 0.8.8",
  "serde",
  "tempfile",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "toml 0.8.2",
  "tracing",
  "tracing-appender",
@@ -5941,7 +5941,7 @@ dependencies = [
  "regex",
  "snapper-core",
  "tempfile",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "windows 0.61.3",
 ]
 
@@ -5963,7 +5963,7 @@ dependencies = [
  "snapper-capture",
  "snapper-core",
  "tempfile",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "which 7.0.3",
 ]
 
@@ -5980,7 +5980,7 @@ dependencies = [
  "serde_json",
  "snapper-core",
  "tempfile",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "tokio",
  "toml 0.8.2",
  "url",
