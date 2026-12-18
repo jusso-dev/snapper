@@ -14,7 +14,7 @@ tesseract = ["dep:leptess"]
 
 [dependencies]
 snapper-core = { path = "../snapper-core" }
-thiserror = "1"
+thiserror = "2"
 regex = "1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 leptess = { version = "0.14", optional = true }

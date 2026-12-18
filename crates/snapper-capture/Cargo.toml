@@ -10,7 +10,7 @@ repository.workspace = true
 [dependencies]
 snapper-core = { path = "../snapper-core" }
 image = "0.25"
-thiserror = "1"
+thiserror = "2"
 xcap = "0.4"
 
 [target.'cfg(target_os = "linux")'.dependencies]
