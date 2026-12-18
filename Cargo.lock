@@ -5942,7 +5942,7 @@ dependencies = [
  "snapper-core",
  "tempfile",
  "thiserror 1.0.69",
- "windows 0.61.3",
+ "windows 0.62.2",
 ]
 
 [[package]]
