@@ -25,7 +25,7 @@ impl OcrEngine for WindowsEngine {
         let result = engine
             .RecognizeAsync(&bitmap)
             .map_err(|err| OcrError::Backend(err.to_string()))?
-            .get()
+            .join()
             .map_err(|err| OcrError::Backend(err.to_string()))?;
         let mut words = Vec::new();
         let lines = result
@@ -74,7 +74,7 @@ fn software_bitmap(png: &[u8]) -> Result<SoftwareBitmap, OcrError> {
     writer
         .StoreAsync()
         .map_err(|err| OcrError::Backend(err.to_string()))?
-        .get()
+        .join()
         .map_err(|err| OcrError::Backend(err.to_string()))?;
     writer
         .DetachStream()
@@ -84,12 +84,12 @@ fn software_bitmap(png: &[u8]) -> Result<SoftwareBitmap, OcrError> {
         .map_err(|err| OcrError::Backend(err.to_string()))?;
     let decoder = BitmapDecoder::CreateAsync(&stream)
         .map_err(|err| OcrError::Backend(err.to_string()))?
-        .get()
+        .join()
         .map_err(|err| OcrError::Backend(err.to_string()))?;
     let bitmap = decoder
         .GetSoftwareBitmapAsync()
         .map_err(|err| OcrError::Backend(err.to_string()))?
-        .get()
+        .join()
         .map_err(|err| OcrError::Backend(err.to_string()))?;
     SoftwareBitmap::Convert(&bitmap, BitmapPixelFormat::Bgra8)
         .map_err(|err| OcrError::Backend(err.to_string()))
