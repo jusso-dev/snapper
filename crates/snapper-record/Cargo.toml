@@ -10,7 +10,7 @@ repository.workspace = true
 [dependencies]
 snapper-core = { path = "../snapper-core" }
 snapper-capture = { path = "../snapper-capture" }
-thiserror = "1"
+thiserror = "2"
 gifski = "1"
 crossbeam-channel = "0.5"
 which = "7"
