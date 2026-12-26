@@ -155,7 +155,8 @@ impl Shell {
 }
 
 impl eframe::App for Shell {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx();
         let forwarded = self.ipc.lock().ok().and_then(|incoming| {
             let mut found = None;
             while let Ok(args) = incoming.try_recv() {

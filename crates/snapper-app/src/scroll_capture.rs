@@ -188,12 +188,13 @@ struct StopApp {
 }
 
 impl eframe::App for StopApp {
-    fn update(&mut self, ctx: &eframe::egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
         if self.stop.load(Ordering::Relaxed) {
             ctx.send_viewport_cmd(eframe::egui::ViewportCommand::Close);
             return;
         }
-        eframe::egui::CentralPanel::default().show(ctx, |ui| {
+        eframe::egui::CentralPanel::default().show(ui, |ui| {
             ui.label("Scrolling capture");
             if ui.button("Stop").clicked() {
                 self.stop.store(true, Ordering::Relaxed);

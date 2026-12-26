@@ -64,8 +64,9 @@ struct OverlayApp {
 }
 
 impl eframe::App for OverlayApp {
-    fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
-        paint_monitor(ctx, &self.state, self.texture.as_ref(), 0);
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        paint_monitor(ui, &self.state, self.texture.as_ref(), 0);
         let count = self.state.borrow().monitors.len();
         for index in 1..count {
             let id = ViewportId::from_hash_of(("snapper-monitor", index));
@@ -75,11 +76,11 @@ impl eframe::App for OverlayApp {
             };
             let state = self.state.clone();
             let texture = Rc::clone(&self.texture);
-            ctx.show_viewport_immediate(id, builder, move |ctx, _class| {
-                paint_monitor(ctx, &state, texture.as_ref(), index);
+            ctx.show_viewport_immediate(id, builder, move |ui, _class| {
+                paint_monitor(ui, &state, texture.as_ref(), index);
             });
         }
-        finish(ctx, &self.state, &self.tx, &self.sent);
+        finish(&ctx, &self.state, &self.tx, &self.sent);
     }
 }
 
@@ -97,11 +98,12 @@ fn viewport_builder(monitor: &MonitorInfo) -> ViewportBuilder {
 }
 
 fn paint_monitor(
-    ctx: &Context,
+    ui: &mut egui::Ui,
     state: &RefCell<OverlayState>,
     texture: &RefCell<Option<TextureHandle>>,
     index: usize,
 ) {
+    let ctx = ui.ctx();
     ensure_texture(ctx, state, texture);
     handle_keys(ctx, state);
     let pointer = ctx.input(|input| {
@@ -127,8 +129,8 @@ fn paint_monitor(
     }
 
     egui::CentralPanel::default()
-        .frame(egui::Frame::none().fill(Color32::BLACK))
-        .show(ctx, |ui| {
+        .frame(egui::Frame::NONE.fill(Color32::BLACK))
+        .show(ui, |ui| {
             let painter = ui.painter();
             let full = ui.max_rect();
             if let Some(handle) = texture.borrow().as_ref() {
@@ -144,7 +146,12 @@ fn paint_monitor(
                 ) {
                     painter.image(handle.id(), selection, uv, Color32::WHITE);
                 }
-                painter.rect_stroke(selection, 0.0, Stroke::new(1.0_f32, Color32::WHITE));
+                painter.rect_stroke(
+                    selection,
+                    0.0,
+                    Stroke::new(1.0_f32, Color32::WHITE),
+                    egui::StrokeKind::Middle,
+                );
             } else if let Some(pos) = pointer.0 {
                 let highlight = {
                     let state = state.borrow();
@@ -167,6 +174,7 @@ fn paint_monitor(
                         highlight,
                         0.0,
                         Stroke::new(2.0_f32, Color32::from_rgb(80, 160, 255)),
+                        egui::StrokeKind::Middle,
                     );
                 }
             }
@@ -361,7 +369,12 @@ fn paint_magnifier(ui: &egui::Ui, state: &RefCell<OverlayState>, index: usize, c
             Color32::WHITE,
         );
     }
-    painter.rect_stroke(panel, 0.0, Stroke::new(1.0_f32, Color32::WHITE));
+    painter.rect_stroke(
+        panel,
+        0.0,
+        Stroke::new(1.0_f32, Color32::WHITE),
+        egui::StrokeKind::Middle,
+    );
 }
 
 fn place_magnifier(cursor: Pos2, viewport_w: f32, viewport_h: f32) -> (f32, f32) {
