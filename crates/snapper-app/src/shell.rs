@@ -155,8 +155,7 @@ impl Shell {
 }
 
 impl eframe::App for Shell {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        let ctx = ui.ctx();
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let forwarded = self.ipc.lock().ok().and_then(|incoming| {
             let mut found = None;
             while let Ok(args) = incoming.try_recv() {
@@ -190,4 +189,6 @@ impl eframe::App for Shell {
             ctx.request_repaint_after(std::time::Duration::from_millis(50));
         }
     }
+
+    fn ui(&mut self, _ui: &mut egui::Ui, _frame: &mut eframe::Frame) {}
 }

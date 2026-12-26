@@ -188,12 +188,16 @@ struct StopApp {
 }
 
 impl eframe::App for StopApp {
-    fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame) {
-        let ctx = ui.ctx().clone();
+    fn logic(&mut self, ctx: &eframe::egui::Context, _frame: &mut eframe::Frame) {
         if self.stop.load(Ordering::Relaxed) {
             ctx.send_viewport_cmd(eframe::egui::ViewportCommand::Close);
             return;
         }
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+    }
+
+    fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
         eframe::egui::CentralPanel::default().show(ui, |ui| {
             ui.label("Scrolling capture");
             if ui.button("Stop").clicked() {
@@ -201,7 +205,6 @@ impl eframe::App for StopApp {
                 ctx.send_viewport_cmd(eframe::egui::ViewportCommand::Close);
             }
         });
-        ctx.request_repaint_after(std::time::Duration::from_millis(100));
     }
 }
 

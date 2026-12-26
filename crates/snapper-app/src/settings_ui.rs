@@ -336,16 +336,7 @@ impl SettingsWindow {
 }
 
 impl eframe::App for SettingsWindow {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        let ctx = ui.ctx().clone();
-        if let Some(error) = &self.save_error {
-            let error = error.clone();
-            egui::Panel::bottom("settings-save-error").show(ui, |ui| {
-                ui.colored_label(Color32::from_rgb(200, 70, 70), error);
-            });
-        }
-        let change = show(ui, &mut self.settings);
-        self.note(change);
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if ctx.input(|input| input.viewport().close_requested()) {
             // Keep the window open only when the file write failed. A hotkey
             // or login failure is retried, and the next shell start registers
@@ -354,8 +345,20 @@ impl eframe::App for SettingsWindow {
                 ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             }
         } else {
-            self.flush_if_due(&ctx);
+            self.flush_if_due(ctx);
         }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if let Some(error) = &self.save_error {
+            let error = error.clone();
+            egui::Panel::bottom("settings-save-error").show(ui, |ui| {
+                ui.colored_label(Color32::from_rgb(200, 70, 70), error);
+            });
+        }
+        let change = show(ui, &mut self.settings);
+        self.note(change);
+        self.flush_if_due(ui.ctx());
     }
 
     fn on_exit(&mut self) {
