@@ -178,7 +178,7 @@ impl Default for UiState {
 }
 
 fn state_id() -> egui::Id {
-    egui::Id::new("snapper-settings-ui")
+    egui::Id::unique("snapper-settings-ui")
 }
 
 fn load_state(ctx: &egui::Context) -> UiState {
@@ -195,13 +195,14 @@ fn store_state(ctx: &egui::Context, state: &UiState) {
 /// Unknown top-level keys in `settings.extra` are left alone. The caller
 /// debounces [`Settings::save`]. A returned [`SettingsChange::Edited`] means
 /// something changed on this frame only.
-pub fn show(ctx: &egui::Context, settings: &mut Settings) -> SettingsChange {
-    let mut state = load_state(ctx);
+pub fn show(ui: &mut egui::Ui, settings: &mut Settings) -> SettingsChange {
+    let ctx = ui.ctx().clone();
+    let mut state = load_state(&ctx);
     let mut change = FieldChange::default();
     if state.recording.is_some() {
-        capture_chord(ctx, settings, &mut state, &mut change);
+        capture_chord(&ctx, settings, &mut state, &mut change);
     }
-    egui::CentralPanel::default().show(ctx, |ui| {
+    egui::CentralPanel::default().show(ui, |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
             ui.horizontal(|ui| {
                 for tab in Tab::ALL {
@@ -222,7 +223,7 @@ pub fn show(ctx: &egui::Context, settings: &mut Settings) -> SettingsChange {
             }
         });
     });
-    store_state(ctx, &state);
+    store_state(&ctx, &state);
     change.finish()
 }
 
@@ -335,15 +336,7 @@ impl SettingsWindow {
 }
 
 impl eframe::App for SettingsWindow {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        if let Some(error) = &self.save_error {
-            let error = error.clone();
-            egui::TopBottomPanel::bottom("settings-save-error").show(ctx, |ui| {
-                ui.colored_label(Color32::from_rgb(200, 70, 70), error);
-            });
-        }
-        let change = show(ctx, &mut self.settings);
-        self.note(change);
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if ctx.input(|input| input.viewport().close_requested()) {
             // Keep the window open only when the file write failed. A hotkey
             // or login failure is retried, and the next shell start registers
@@ -356,7 +349,19 @@ impl eframe::App for SettingsWindow {
         }
     }
 
-    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if let Some(error) = &self.save_error {
+            let error = error.clone();
+            egui::Panel::bottom("settings-save-error").show(ui, |ui| {
+                ui.colored_label(Color32::from_rgb(200, 70, 70), error);
+            });
+        }
+        let change = show(ui, &mut self.settings);
+        self.note(change);
+        self.flush_if_due(ui.ctx());
+    }
+
+    fn on_exit(&mut self) {
         let _ = self.flush();
     }
 }
@@ -637,17 +642,17 @@ fn uploads_tab(ui: &mut egui::Ui, settings: &mut Settings, change: &mut FieldCha
     ui.label("Import a ShareX .sxcu file");
     let mut path = ui
         .ctx()
-        .data(|data| data.get_temp::<String>(egui::Id::new("sxcu-path")))
+        .data(|data| data.get_temp::<String>(egui::Id::unique("sxcu-path")))
         .unwrap_or_default();
     if ui
         .add(egui::TextEdit::singleline(&mut path).hint_text("/path/to/uploader.sxcu"))
         .changed()
     {
         ui.ctx()
-            .data_mut(|data| data.insert_temp(egui::Id::new("sxcu-path"), path.clone()));
+            .data_mut(|data| data.insert_temp(egui::Id::unique("sxcu-path"), path.clone()));
     } else {
         ui.ctx()
-            .data_mut(|data| data.insert_temp(egui::Id::new("sxcu-path"), path.clone()));
+            .data_mut(|data| data.insert_temp(egui::Id::unique("sxcu-path"), path.clone()));
     }
     if ui.button("Import .sxcu").clicked() {
         let taken = settings
@@ -673,7 +678,7 @@ fn uploads_tab(ui: &mut egui::Ui, settings: &mut Settings, change: &mut FieldCha
     ui.label("Discovered plugins");
     // Discovery runs each plugin's --describe, so it runs off the UI thread.
     type Found = std::sync::Arc<std::sync::Mutex<Option<Vec<snapper_upload::DiscoveredPlugin>>>>;
-    let plugin_id = egui::Id::new("snapper-discovered-plugins");
+    let plugin_id = egui::Id::unique("snapper-discovered-plugins");
     let found = ui
         .ctx()
         .data(|data| data.get_temp::<Found>(plugin_id))
@@ -1367,9 +1372,10 @@ mod tests {
             hotkeys: true,
             login: true,
         };
-        let _ = ctx.run(input, |ctx| {
-            change = show(ctx, &mut settings);
+        let mut output = ctx.run_ui(input, |ui| {
+            change = show(ui, &mut settings);
         });
+        output.textures_delta.clear();
         assert_eq!(change, SettingsChange::Unchanged);
         assert_eq!(settings, before);
     }

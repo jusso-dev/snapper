@@ -169,19 +169,23 @@ fn launch(doc: Document, settings: Settings, after: Vec<crate::output::OutputSte
 }
 
 impl eframe::App for EditorApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if ctx.input(|input| input.viewport().close_requested()) && close_needs_confirm(self.dirty)
         {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             self.confirm_close = true;
         }
-        self.shortcuts(ctx);
-        self.toolbar(ctx);
-        self.review_banner(ctx);
-        self.bottom_bar(ctx);
-        self.canvas(ctx);
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.shortcuts(&ctx);
+        self.toolbar(ui);
+        self.review_banner(ui);
+        self.bottom_bar(ui);
+        self.canvas(ui);
         if self.confirm_close {
-            self.discard_dialog(ctx);
+            self.discard_dialog(&ctx);
         }
     }
 }
@@ -202,12 +206,12 @@ impl EditorApp {
         }
     }
 
-    fn toolbar(&mut self, ctx: &egui::Context) {
+    fn toolbar(&mut self, ui: &mut egui::Ui) {
         let mut chosen = None;
         let mut fit = false;
         let mut actual = false;
         let mut style_changed = false;
-        egui::TopBottomPanel::top("tools").show(ctx, |ui| {
+        egui::Panel::top("tools").show(ui, |ui| {
             ui.horizontal(|ui| {
                 for (tool, label) in TOOLS {
                     if ui.selectable_label(self.tool == tool, label).clicked() {
@@ -264,9 +268,9 @@ impl EditorApp {
         }
     }
 
-    fn bottom_bar(&mut self, ctx: &egui::Context) {
+    fn bottom_bar(&mut self, ui: &mut egui::Ui) {
         let mut request = None;
-        egui::TopBottomPanel::bottom("actions").show(ctx, |ui| {
+        egui::Panel::bottom("actions").show(ui, |ui| {
             ui.horizontal(|ui| {
                 if ui.button("Copy").on_hover_text("Copy the image").clicked() {
                     request = Some(OutputRequest::Copy);
@@ -291,7 +295,7 @@ impl EditorApp {
         }
     }
 
-    fn review_banner(&mut self, ctx: &egui::Context) {
+    fn review_banner(&mut self, ui: &mut egui::Ui) {
         let autos: Vec<Item> = self
             .session
             .display_items()
@@ -302,7 +306,7 @@ impl EditorApp {
             return;
         }
         let mut clear = false;
-        egui::TopBottomPanel::top("review-redactions").show(ctx, |ui| {
+        egui::Panel::top("review-redactions").show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label("Review redactions");
                 if ui
@@ -321,8 +325,8 @@ impl EditorApp {
         }
     }
 
-    fn canvas(&mut self, ctx: &egui::Context) {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    fn canvas(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show(ui, |ui| {
             let rect = ui.max_rect();
             if !self.fitted && rect.width() > 1.0 && rect.height() > 1.0 {
                 self.zoom = zoom_to_fit(
@@ -586,6 +590,7 @@ fn stroke_image_rect(ui: &egui::Ui, rect: snapper_editor::RectF, view: View, col
         Rect::from_min_max(Pos2::new(x, y), Pos2::new(x2, y2)),
         0.0,
         Stroke::new(1.0_f32, colour),
+        egui::StrokeKind::Middle,
     );
 }
 
@@ -628,7 +633,7 @@ fn paint_item(ui: &egui::Ui, item: &Item, view: View, scale: f32, selected: bool
                 let [r, g, b, _] = colour.to_array();
                 painter.rect_filled(drawn, 0.0, Color32::from_rgba_unmultiplied(r, g, b, 80));
             } else {
-                painter.rect_stroke(drawn, 0.0, stroke);
+                painter.rect_stroke(drawn, 0.0, stroke, egui::StrokeKind::Middle);
             }
         }
         Shape::Ellipse { rect } => {
@@ -692,6 +697,7 @@ fn paint_item(ui: &egui::Ui, item: &Item, view: View, scale: f32, selected: bool
                 drawn,
                 0.0,
                 Stroke::new(1.0_f32, Color32::from_rgb(80, 160, 255)),
+                egui::StrokeKind::Middle,
             );
         }
     }

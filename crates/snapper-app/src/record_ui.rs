@@ -217,8 +217,9 @@ struct StopApp {
 }
 
 impl eframe::App for StopApp {
-    fn update(&mut self, ctx: &eframe::egui::Context, _frame: &mut eframe::Frame) {
-        eframe::egui::CentralPanel::default().show(ctx, |ui| {
+    fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        eframe::egui::CentralPanel::default().show(ui, |ui| {
             ui.label("Recording. A red border is drawn around this button, outside the region, so the capture is not covered.");
             let response = ui.button("Stop");
             let rect = response.rect.expand(4.0);
@@ -226,6 +227,7 @@ impl eframe::App for StopApp {
                 rect,
                 0.0,
                 eframe::egui::Stroke::new(3.0_f32, eframe::egui::Color32::from_rgb(220, 40, 40)),
+                eframe::egui::StrokeKind::Middle,
             );
             if response.clicked() {
                 self.stop.store(true, Ordering::Relaxed);
@@ -287,8 +289,9 @@ struct ChooseSend {
 }
 
 impl eframe::App for ChooseSend {
-    fn update(&mut self, ctx: &eframe::egui::Context, _frame: &mut eframe::Frame) {
-        eframe::egui::CentralPanel::default().show(ctx, |ui| {
+    fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        eframe::egui::CentralPanel::default().show(ui, |ui| {
             ui.label("Record this region");
             ui.horizontal(|ui| {
                 if ui.button("GIF").clicked() {
