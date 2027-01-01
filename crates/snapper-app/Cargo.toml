@@ -43,7 +43,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 tempfile = "3"
 
 [build-dependencies]
-embed-resource = "2.5"
+embed-resource = "3.0"
 
 # Read by `cargo packager`, ignored by cargo itself.
 # Formats: msi, nsis, dmg, app, appimage, deb, rpm. See docs/RELEASING.md.
