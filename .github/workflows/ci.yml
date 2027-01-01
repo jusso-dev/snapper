@@ -30,7 +30,7 @@ jobs:
             libxdo-dev \
             libwayland-dev
 
-      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         if: runner.os == 'Linux'
         with:
           tool: cargo-audit
